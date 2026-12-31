@@ -48,11 +48,13 @@ function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null
 function status(t){$('st').textContent=t}
 function load(){
  var k=key();$('setup').hidden=!!k;if(!k){status('Paste your full link (with #key=...) once on this device.');return}
- status('Loading...');
+ var saved=get('emsresp_data');
+ if(!DATA.length&&saved){try{DATA=JSON.parse(saved);draw()}catch(e){}}
+ status(DATA.length?'Showing saved copy, updating...':'Loading...');
  fetch(API+'?format=json&key='+encodeURIComponent(k),{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
  .then(function(r){return r.json()})
- .then(function(d){if(!d.ok)throw new Error(d.error||'Not authorized');DATA=d.sheets;draw();status('Updated '+new Date().toLocaleTimeString())})
- .catch(function(e){status('Could not load: '+e.message)})}
+ .then(function(d){if(!d.ok){try{localStorage.removeItem('emsresp_data')}catch(e){}DATA=[];$('list').textContent='';$('tabs').textContent='';throw new Error(d.error||'Not authorized')}var fresh=JSON.stringify(d.sheets);put('emsresp_data',fresh);if(fresh!==JSON.stringify(DATA)){DATA=d.sheets;draw()}status('Updated '+new Date().toLocaleTimeString())})
+ .catch(function(e){status((DATA.length?'Showing saved copy. Could not update: ':'Could not load: ')+e.message)})}
 function ts(r){var t=Date.parse(r.v[0]);return isNaN(t)?0:t}
 function markSeen(){var s=DATA[cur];if(s&&s.rows.length){seen[s.key]=s.rows[s.rows.length-1].n;put('emsresp_seen',JSON.stringify(seen))}}
 function draw(){var tabs=$('tabs');tabs.textContent='';
